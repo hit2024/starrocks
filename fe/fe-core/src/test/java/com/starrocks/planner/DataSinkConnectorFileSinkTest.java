@@ -32,6 +32,7 @@ public class DataSinkConnectorFileSinkTest {
         assertTrue(isConnectorFileSink(IcebergDeleteSink.class));
         assertTrue(isConnectorFileSink(HiveTableSink.class));
         assertTrue(isConnectorFileSink(TableFunctionTableSink.class));
+        assertTrue(isConnectorFileSink(DeltaLakeTableSink.class));
 
         assertFalse(isConnectorFileSink(IcebergRowDeltaSink.class));
         assertFalse(isConnectorFileSink(PaimonTableSink.class));
