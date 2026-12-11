@@ -16,6 +16,7 @@ package com.starrocks.catalog;
 
 import com.starrocks.planner.BlackHoleTableSink;
 import com.starrocks.planner.ConnectorTableSink;
+import com.starrocks.planner.DeltaLakeTableSink;
 import com.starrocks.planner.HiveTableSink;
 import com.starrocks.planner.IcebergDeleteSink;
 import com.starrocks.planner.IcebergRowDeltaSink;
@@ -108,6 +109,14 @@ public class TableWriteTraitsTest {
     }
 
     @Test
+    public void testDeltaLakeTable() {
+        // Appends only: no static partition INSERT and no connector-side INSERT OVERWRITE. A Delta commit is not a
+        // StarRocks load transaction.
+        assertTraits(Table.TableType.DELTALAKE, CONNECTOR_FILE_SINK, PIPELINE_SINK, TABLE_SINK_FRAGMENT,
+                EXTERNAL_WRITE_TARGET, NO_LOAD_TRANSACTION);
+    }
+
+    @Test
     public void testTableFunctionTable() {
         assertTraits(Table.TableType.TABLE_FUNCTION, CONNECTOR_FILE_SINK, PIPELINE_SINK, TABLE_SINK_FRAGMENT,
                 NO_LOAD_TRANSACTION);
@@ -128,7 +137,7 @@ public class TableWriteTraitsTest {
     public void testOtherTypesHaveNoTraits() {
         Set<Table.TableType> withTraits = EnumSet.of(Table.TableType.MYSQL, Table.TableType.ICEBERG,
                 Table.TableType.HIVE, Table.TableType.PAIMON, Table.TableType.TABLE_FUNCTION,
-                Table.TableType.BLACKHOLE, Table.TableType.SCHEMA);
+                Table.TableType.BLACKHOLE, Table.TableType.SCHEMA, Table.TableType.DELTALAKE);
         for (Table.TableType type : Table.TableType.values()) {
             if (!withTraits.contains(type)) {
                 assertTraits(type);
@@ -148,6 +157,7 @@ public class TableWriteTraitsTest {
         assertTrue(ConnectorTableSink.class.isAssignableFrom(IcebergDeleteSink.class));
         assertTrue(ConnectorTableSink.class.isAssignableFrom(HiveTableSink.class));
         assertTrue(ConnectorTableSink.class.isAssignableFrom(TableFunctionTableSink.class));
+        assertTrue(ConnectorTableSink.class.isAssignableFrom(DeltaLakeTableSink.class));
 
         assertFalse(ConnectorTableSink.class.isAssignableFrom(IcebergRowDeltaSink.class));
         assertFalse(ConnectorTableSink.class.isAssignableFrom(PaimonTableSink.class));

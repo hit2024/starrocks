@@ -78,6 +78,13 @@ public class DeltaLakeTable extends Table {
         return true;
     }
 
+    // Whether INSERT may target it is decided by the analyzer (enable_delta_lake_write and the table refusals), so that
+    // the user gets the reason and not a generic message.
+    @Override
+    public boolean supportInsert() {
+        return true;
+    }
+
     @Override
     public String getTableLocation() {
         return metastoreTable.getTableLocation();
