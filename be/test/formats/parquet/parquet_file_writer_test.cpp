@@ -1079,8 +1079,8 @@ TEST_F(ParquetFileWriterTest, TestFactoryColumnStatisticsByName) {
             ColumnSlotIdEvaluator::from_types(type_descs));
     auto fs = std::shared_ptr<MemoryFileSystem>(&_fs, [](MemoryFileSystem*) {});
     std::map<std::string, std::string> options = {{ParquetWriterOptions::COLLECT_COLUMN_STATISTICS_BY_NAME, "true"}};
-    auto factory = ParquetFileWriterFactory(fs, TCompressionType::NO_COMPRESSION, options, {"id"},
-                                            column_evaluators, std::nullopt, nullptr, _runtime_state);
+    auto factory = ParquetFileWriterFactory(fs, TCompressionType::NO_COMPRESSION, options, {"id"}, column_evaluators,
+                                            std::nullopt, nullptr, _runtime_state);
     ASSERT_OK(factory.init());
     // SetUp() already created _file_path, and the factory only creates new files.
     ASSERT_OK(_fs.delete_file(_file_path));
