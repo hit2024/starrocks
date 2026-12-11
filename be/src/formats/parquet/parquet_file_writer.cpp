@@ -152,7 +152,14 @@ FileCommitResult ParquetFileWriter::close() {
     }
 
     if (result.io_status.ok()) {
+        // Read the statistics by column name first: _statistics() merges into the column chunk
+        // statistics of the file metadata, which would change the per-row-group values read here.
+        std::optional<std::map<std::string, FileColumnStatistics>> by_name;
+        if (_writer_options->collect_column_statistics_by_name) {
+            by_name = _statistics_by_column_name(_writer->metadata().get());
+        }
         result.file_statistics = _statistics(_writer->metadata().get(), _writer_options->column_ids.has_value());
+        result.file_statistics.column_statistics_by_name = std::move(by_name);
         result.file_statistics.file_size = _output_stream->Tell().MoveValueUnsafe();
         // Hand the per-file encryption material to the sink so FE can build the
         // Iceberg key_metadata. Only set when the file was written encrypted.
@@ -292,6 +299,45 @@ FileStatistics ParquetFileWriter::_statistics(const ::parquet::FileMetaData* met
     }
 
     return file_statistics;
+}
+
+std::map<std::string, FileColumnStatistics> ParquetFileWriter::_statistics_by_column_name(
+        const ::parquet::FileMetaData* meta_data) {
+    DCHECK(meta_data != nullptr);
+    std::map<std::string, FileColumnStatistics> result;
+    for (int col_idx = 0; col_idx < meta_data->num_columns(); col_idx++) {
+        const auto* descr = meta_data->schema()->Column(col_idx);
+        // A fresh statistics object, so the column chunk statistics of the metadata are left unchanged.
+        auto merged = ::parquet::Statistics::Make(descr);
+        FileColumnStatistics column_stat;
+        bool complete = true;
+        bool bounds_valid = true;
+        for (int rg_idx = 0; rg_idx < meta_data->num_row_groups(); rg_idx++) {
+            auto column_chunk_meta = meta_data->RowGroup(rg_idx)->ColumnChunk(col_idx);
+            auto chunk_stat = column_chunk_meta->is_stats_set() ? column_chunk_meta->statistics() : nullptr;
+            if (chunk_stat == nullptr || !chunk_stat->HasNullCount()) {
+                complete = false;
+                break;
+            }
+            column_stat.value_count += chunk_stat->num_values() + chunk_stat->null_count();
+            column_stat.null_count += chunk_stat->null_count();
+            if (!chunk_stat->HasMinMax() && chunk_stat->num_values() > 0) {
+                // The writer left out the bounds of a row group with values (for example a value
+                // longer than the statistics size limit), so bounds merged from the others are wrong.
+                bounds_valid = false;
+            }
+            merge_stats(merged, chunk_stat);
+        }
+        if (!complete) {
+            continue;
+        }
+        if (bounds_valid && merged->HasMinMax()) {
+            column_stat.min_value = merged->EncodeMin();
+            column_stat.max_value = merged->EncodeMax();
+        }
+        result[descr->path()->ToDotString()] = std::move(column_stat);
+    }
+    return result;
 }
 
 ParquetFileWriter::ParquetFileWriter(std::string location, std::shared_ptr<arrow::io::OutputStream> output_stream,
@@ -522,6 +568,10 @@ Status ParquetFileWriterFactory::init() {
     if (_options.contains(ParquetWriterOptions::USE_INT96_TIMESTAMP_ENCODING)) {
         _parsed_options->use_int96_timestamp_encoding =
                 boost::iequals(_options[ParquetWriterOptions::USE_INT96_TIMESTAMP_ENCODING], "true");
+    }
+    if (_options.contains(ParquetWriterOptions::COLLECT_COLUMN_STATISTICS_BY_NAME)) {
+        _parsed_options->collect_column_statistics_by_name =
+                boost::iequals(_options[ParquetWriterOptions::COLLECT_COLUMN_STATISTICS_BY_NAME], "true");
     }
     if (_options.contains(ParquetWriterOptions::VERSION)) {
         const std::string& version = _options[ParquetWriterOptions::VERSION];
