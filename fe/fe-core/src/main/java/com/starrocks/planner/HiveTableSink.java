@@ -37,7 +37,7 @@ import java.util.Optional;
 
 import static com.starrocks.connector.hive.HiveMetastoreApiConverter.toTextFileFormatDesc;
 
-public class HiveTableSink extends DataSink {
+public class HiveTableSink extends DataSink implements ConnectorTableSink {
 
     protected final TupleDescriptor desc;
     private final String fileFormat;

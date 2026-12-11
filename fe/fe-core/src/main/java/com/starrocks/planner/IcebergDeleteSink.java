@@ -40,7 +40,7 @@ import static org.apache.iceberg.TableProperties.PARQUET_COMPRESSION;
  * - _file (STRING): Path of the data file
  * - _pos (BIGINT): Row position within the file
  */
-public class IcebergDeleteSink extends DataSink {
+public class IcebergDeleteSink extends DataSink implements ConnectorTableSink {
     protected final TupleDescriptor desc;
     private IcebergTable icebergTable;
     private final long targetTableId;

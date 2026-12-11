@@ -24,7 +24,7 @@ import com.starrocks.thrift.TDataSinkType;
 import com.starrocks.thrift.TExplainLevel;
 import com.starrocks.thrift.TTableFunctionTableSink;
 
-public class TableFunctionTableSink extends DataSink {
+public class TableFunctionTableSink extends DataSink implements ConnectorTableSink {
     private final TableFunctionTable table;
     private final CloudConfiguration cloudConfiguration;
 
