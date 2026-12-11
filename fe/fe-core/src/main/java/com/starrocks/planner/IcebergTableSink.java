@@ -38,7 +38,7 @@ import static org.apache.iceberg.TableProperties.PARQUET_DICT_SIZE_BYTES;
 import static org.apache.iceberg.TableProperties.PARQUET_PAGE_SIZE_BYTES;
 import static org.apache.iceberg.TableProperties.PARQUET_ROW_GROUP_SIZE_BYTES;
 
-public class IcebergTableSink extends DataSink {
+public class IcebergTableSink extends DataSink implements ConnectorTableSink {
 
     public final static int ICEBERG_SINK_MAX_DOP = 32;
     protected final TupleDescriptor desc;

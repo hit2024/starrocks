@@ -1015,6 +1015,15 @@ public class Table extends MetaObject implements Writable, GsonPostProcessable, 
         return false;
     }
 
+    /**
+     * How INSERT planning and execution treat this table, decided by its {@link TableType} like the
+     * {@code isXxxTable()} checks it replaces. Empty for a table that no INSERT path treats specially.
+     * {@link OlapTable} overrides it, because every olap-like type is an {@code OlapTable}.
+     */
+    public Set<TableWriteTrait> getWriteTraits() {
+        return TableWriteTrait.forType(type);
+    }
+
     public boolean isTemporal() {
         return false;
     }
