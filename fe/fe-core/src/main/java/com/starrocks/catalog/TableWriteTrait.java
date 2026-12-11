@@ -47,6 +47,10 @@ public enum TableWriteTrait {
     private static final Set<TableWriteTrait> PAIMON = Collections.unmodifiableSet(EnumSet.of(
             PIPELINE_SINK, TABLE_SINK_FRAGMENT, EXTERNAL_WRITE_TARGET, CONNECTOR_SINK_OVERWRITE,
             NO_LOAD_TRANSACTION));
+    // Milestone 1 appends only: no HIVE_STYLE_STATIC_PARTITION (static partition INSERT is refused) and no
+    // CONNECTOR_SINK_OVERWRITE (INSERT OVERWRITE is refused). The commit is a Delta log entry, not a load transaction.
+    private static final Set<TableWriteTrait> DELTA_LAKE = Collections.unmodifiableSet(EnumSet.of(
+            CONNECTOR_FILE_SINK, PIPELINE_SINK, TABLE_SINK_FRAGMENT, EXTERNAL_WRITE_TARGET, NO_LOAD_TRANSACTION));
     private static final Set<TableWriteTrait> TABLE_FUNCTION = Collections.unmodifiableSet(EnumSet.of(
             CONNECTOR_FILE_SINK, PIPELINE_SINK, TABLE_SINK_FRAGMENT, NO_LOAD_TRANSACTION));
     private static final Set<TableWriteTrait> BLACK_HOLE = Collections.unmodifiableSet(EnumSet.of(
@@ -67,6 +71,8 @@ public enum TableWriteTrait {
                 return LAKE_TABLE;
             case PAIMON:
                 return PAIMON;
+            case DELTALAKE:
+                return DELTA_LAKE;
             case TABLE_FUNCTION:
                 return TABLE_FUNCTION;
             case BLACKHOLE:
